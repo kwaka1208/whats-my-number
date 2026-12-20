@@ -191,6 +191,10 @@ export function startProblem(game: Game): string | null {
   return null;
 }
 
+/** グループを名前順に並べる（「グループ2」が「グループ10」より前に来るよう、数字は数として比べる） */
+export const sortedGroups = (game: Game) =>
+  Object.entries(game.groups ?? {}).sort(([, a], [, b]) => a.name.localeCompare(b.name, 'ja', { numeric: true }));
+
 export const placeLabel = (game: Game, p: Player) =>
   p.mode === 'offline' ? 'その場' : (game.groups?.[p.groupId ?? '']?.name ?? 'オンライン');
 

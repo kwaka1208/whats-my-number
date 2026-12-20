@@ -9,6 +9,7 @@ import {
   GAME_NAME,
   type Game,
   makeRandomGroups,
+  sortedGroups,
   placeLabel,
   ranking,
   removeGroup,
@@ -176,7 +177,7 @@ export async function hostView(gid: string) {
   function update(game: Game) {
     const players = Object.entries(game.players ?? {});
     if (game.status === 'lobby') {
-      const groups = Object.entries(game.groups ?? {});
+      const groups = sortedGroups(game);
       const offline = players.filter(([, p]) => p.mode === 'offline');
       const online = players.filter(([, p]) => p.mode === 'online');
       $('#count').textContent = players.length ? `${players.length}人` : '';
