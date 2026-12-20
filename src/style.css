@@ -305,6 +305,46 @@ button.small {
   padding-left: 1.4em;
 }
 
+.page.narrow.help {
+  max-width: 720px;
+}
+
+.help figure {
+  margin: 20px 0;
+}
+
+.help img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.help .scene img {
+  border-radius: var(--radius);
+}
+
+.shot img {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.shot figcaption {
+  margin-top: 6px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.shots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.shots figure {
+  margin: 0;
+}
+
 .help .label {
   white-space: nowrap;
 }
@@ -325,8 +365,10 @@ button.small {
 }
 
 .board-help {
-  float: right;
-  margin: 0 0 8px;
+  position: absolute;
+  top: 0;
+  right: 0;
+  margin: 0;
 }
 
 /* ホスト画面 */
@@ -377,6 +419,8 @@ button.small {
 }
 
 .board {
+  position: relative;
+  padding-top: 32px;
   grid-column: 1 / -1;
   max-width: 760px;
   width: 100%;
@@ -473,11 +517,25 @@ button.small {
   background: var(--theme);
   color: #ffffff;
   padding: 16px;
+}
+
+/* 高さが決まらないとcqhが0になるため、絶対配置で大きさを確定させる */
+.number-box {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+}
+
+.number-fit {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
   container-type: size;
 }
 
 .number {
-  margin: auto 0;
+  margin: 0;
   font-size: min(62cqw, 70cqh);
   font-weight: 800;
   line-height: 1;

@@ -10,6 +10,9 @@ export function helpView() {
       <p class="game-name"><a href="#/">${GAME_NAME}</a></p>
       <h1 class="title">遊び方</h1>
       <p>「${GAME_NAME}」は、<wbr>自分には見えない自分の数字を、<wbr>まわりの人に質問して<wbr>当てるゲームです。<wbr>早く当てた人ほど上の順位になります。</p>
+      <figure class="scene">
+        <img src="help/scene.svg" width="1200" height="630" alt="その場の3人が、自分の数字を表示したスマートフォンを頭の上に掲げて質問し合っている。後ろにはホストの画面があり、離れた場所の人はビデオ通話で参加している">
+      </figure>
 
       <h2>ルール</h2>
       <ul>
@@ -27,6 +30,14 @@ export function helpView() {
         <li>当てた人から順に、<wbr>ランキングに並びます。<wbr>区切りがよいところで「ゲームを終える」を押す</li>
         <li>続けて遊ぶときは「もう一度遊ぶ」を押す。<wbr>同じQRコードと参加者のまま、<wbr>次のゲームを始められます</li>
       </ol>
+      <figure class="shot wide">
+        <img src="help/host-lobby.png" width="1200" height="760" alt="開始前のホスト画面。左にQRコード、右に参加者とグループ分けの操作" loading="lazy">
+        <figcaption>開始前のホスト画面。<wbr>QRコードを見せ、<wbr>グループを分けてから開始します</figcaption>
+      </figure>
+      <figure class="shot wide">
+        <img src="help/host-playing.png" width="1200" height="400" alt="ゲーム中のホスト画面。経過時間と、当てた順のランキング" loading="lazy">
+        <figcaption>ゲーム中のホスト画面。<wbr>当てた人から順に並びます</figcaption>
+      </figure>
       <p class="muted">ホストの操作は、<wbr>ゲームを作ったブラウザでしかできません。<wbr>シークレットウィンドウは使わないでください</p>
 
       <h2>その場で参加する人</h2>
@@ -36,6 +47,12 @@ export function helpView() {
         <li>まわりの人に質問し、<wbr>答えだと思う数字を言います。<wbr>当たったかどうかは、<wbr>まわりの人が判定します</li>
         <li>当たったら「当たった」を押してゲームから抜けます</li>
       </ol>
+      <div class="shots">
+        <figure class="shot">
+          <img src="help/offline.png" width="780" height="1328" alt="スマートフォンに大きく表示された自分の数字" loading="lazy">
+          <figcaption>頭の上に掲げる画面</figcaption>
+        </figure>
+      </div>
 
       <h2>離れた場所から参加する人</h2>
       <ol>
@@ -46,6 +63,24 @@ export function helpView() {
         <li>通話で質問し、<wbr>自分の数字を予想して入力します</li>
         <li>当たれば「当たりました」と出て、<wbr>ゲームから抜けます。<wbr>はずれると、<wbr>${RETRY_WAIT_MS / 1000}秒間は次の予想ができません</li>
       </ol>
+      <div class="shots">
+        <figure class="shot">
+          <img src="help/join.png" width="780" height="1328" alt="参加の画面。名前を入れ、参加のしかたを選ぶ" loading="lazy">
+          <figcaption>参加の画面</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="help/waiting.png" width="780" height="1328" alt="待機中の画面。グループのメンバーが表示されている" loading="lazy">
+          <figcaption>グループが決まったところ</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="help/online.png" width="780" height="880" alt="同じグループの人の数字と、自分の数字を予想する入力欄" loading="lazy">
+          <figcaption>仲間の数字を見て予想する</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="help/hit.png" width="780" height="580" alt="当たりましたという表示と、自分の数字と順位" loading="lazy">
+          <figcaption>当たったとき</figcaption>
+        </figure>
+      </div>
 
       <h2>困ったとき</h2>
       <ul>

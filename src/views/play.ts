@@ -108,7 +108,7 @@ export async function playView(gid: string) {
       case 'offline':
         app.innerHTML = `
           <main class="number-screen">
-            <p class="number" id="number" aria-live="polite"></p>
+            <div class="number-box"><div class="number-fit"><p class="number" id="number" aria-live="polite"></p></div></div>
             <button class="hit" id="hit">当たった</button>
           </main>`;
         keepScreenOn();
