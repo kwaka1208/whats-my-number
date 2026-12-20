@@ -180,6 +180,18 @@ npm run dev:emulator
 npm run test:rules
 ```
 
+## OGP画像
+
+SNSでシェアしたときの画像は `public/og.png` です。元データは `design/og.svg` にあります。直すときは SVG を直してから、PNG を書き出し直してください。PNG を直接書き換えないでください。
+
+書き出しには、Noto Sans CJK JP（または Noto Sans JP）が入った環境を使います。Mac なら次のコマンドで書き出せます。
+
+```bash
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --screenshot=public/og.png --window-size=1200,630 --hide-scrollbars design/og.svg
+```
+
+画像の URL は、公開時に GitHub Pages の URL から組み立てます。
+
 ## ライセンス
 
 MIT
