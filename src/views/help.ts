@@ -1,4 +1,4 @@
-import { MAX_NUMBER, RETRY_WAIT_MS } from '../game';
+import { GAME_NAME, MAX_NUMBER, RETRY_WAIT_MS } from '../game';
 import { app, footer } from '../ui';
 
 /** ボタン名などのかぎかっこ内は、途中で改行しない */
@@ -7,9 +7,9 @@ const keepLabels = (html: string) => html.replace(/「[^」<]+」/g, (m) => `<sp
 export function helpView() {
   app.innerHTML = keepLabels(`
     <main class="page narrow help">
-      <p><a href="#/">私の数字はなに？</a></p>
+      <p class="game-name"><a href="#/">${GAME_NAME}</a></p>
       <h1 class="title">遊び方</h1>
-      <p>「私の数字はなに？」は、<wbr>自分には見えない自分の数字を、<wbr>まわりの人に質問して<wbr>当てるゲームです。<wbr>早く当てた人ほど上の順位になります。</p>
+      <p>「${GAME_NAME}」は、<wbr>自分には見えない自分の数字を、<wbr>まわりの人に質問して<wbr>当てるゲームです。<wbr>早く当てた人ほど上の順位になります。</p>
 
       <h2>ルール</h2>
       <ul>

@@ -2,6 +2,7 @@ import { ensureUser, serverNow } from '../firebase';
 import {
   finishOffline,
   formatElapsed,
+  GAME_NAME,
   type Game,
   joinGame,
   MAX_NUMBER,
@@ -135,6 +136,7 @@ export async function playView(gid: string) {
   function buildJoin() {
     app.innerHTML = `
       <main class="page narrow">
+        <p class="game-name">${GAME_NAME}</p>
         <h1 class="title">ゲームに参加</h1>
         <form id="join-form" class="form">
           <label>名前

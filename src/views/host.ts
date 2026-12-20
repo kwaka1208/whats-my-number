@@ -6,6 +6,7 @@ import {
   cleanupGame,
   endGame,
   formatElapsed,
+  GAME_NAME,
   type Game,
   placeLabel,
   ranking,
@@ -52,6 +53,7 @@ export async function hostView(gid: string) {
       app.innerHTML = `
         <main class="page host">
           <section class="join-panel">
+            <p class="game-name">${GAME_NAME}</p>
             <h1 class="title">参加はこちら</h1>
             <a class="qr" id="qr" href="${esc(joinUrl)}" target="_blank" rel="noopener noreferrer" aria-label="参加用のページを別のタブで開く"></a>
             <p class="join-url">${esc(joinUrl)}</p>

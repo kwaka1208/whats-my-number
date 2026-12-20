@@ -24,6 +24,7 @@ export interface Game {
   players?: Record<string, Player>;
 }
 
+export const GAME_NAME = '私の数字はなに？';
 export const MAX_NUMBER = 100;
 export const RETRY_WAIT_MS = 30_000;
 

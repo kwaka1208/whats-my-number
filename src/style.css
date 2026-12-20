@@ -264,6 +264,13 @@ button.small {
   text-align: left;
 }
 
+.game-name {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
 /* ヘルプ */
 .help h2 {
   margin-top: 32px;
