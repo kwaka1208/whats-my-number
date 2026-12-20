@@ -1,0 +1,76 @@
+{
+  "rules": {
+    "games": {
+      "$gid": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((!data.exists() && newData.child('host').val() === auth.uid) || data.child('host').val() === auth.uid)",
+        ".validate": "newData.hasChildren(['host', 'status', 'createdAt'])",
+        "host": {
+          ".validate": "newData.isString() && (!data.exists() || newData.val() === data.val())"
+        },
+        "status": {
+          ".validate": "(!data.exists() && newData.val() === 'lobby') || data.val() === newData.val() || (data.val() === 'lobby' && newData.val() === 'playing') || (data.val() === 'playing' && newData.val() === 'ended')"
+        },
+        "createdAt": {
+          ".validate": "(!data.exists() && newData.val() === now) || newData.val() === data.val()"
+        },
+        "startedAt": {
+          ".validate": "data.val() === newData.val() || (!data.exists() && newData.val() === now && newData.parent().child('status').val() === 'playing')"
+        },
+        "groups": {
+          "$grid": {
+            ".validate": "newData.hasChildren(['name']) && (data.exists() || root.child('games/' + $gid + '/status').val() === 'lobby')",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"
+            },
+            "$other": { ".validate": false }
+          }
+        },
+        "players": {
+          "$uid": {
+            ".write": "auth.uid === $uid && root.child('games/' + $gid + '/status').val() === 'lobby'",
+            ".validate": "newData.hasChildren(['name', 'mode', 'joinedAt']) && (newData.child('mode').val() === 'offline' || newData.hasChild('groupId'))",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20 && (!data.exists() || data.val() === newData.val() || root.child('games/' + $gid + '/status').val() === 'lobby')"
+            },
+            "mode": {
+              ".validate": "(newData.val() === 'offline' || newData.val() === 'online') && (!data.exists() || data.val() === newData.val() || root.child('games/' + $gid + '/status').val() === 'lobby')"
+            },
+            "groupId": {
+              ".validate": "newData.parent().child('mode').val() === 'online' && root.child('games/' + $gid + '/groups/' + newData.val()).exists() && (!data.exists() || data.val() === newData.val() || root.child('games/' + $gid + '/status').val() === 'lobby')"
+            },
+            "joinedAt": {
+              ".validate": "(!data.exists() && newData.val() === now) || newData.val() === data.val()"
+            },
+            "guess": {
+              ".write": "auth.uid === $uid && root.child('games/' + $gid + '/status').val() === 'playing' && data.parent().child('mode').val() === 'online' && !data.parent().child('finishedAt').exists()",
+              ".validate": "newData.hasChildren(['value', 'at']) && root.child('games/' + $gid + '/status').val() === 'playing' && !data.parent().child('finishedAt').exists() && (!data.exists() || now - data.child('at').val() >= 30000)",
+              "value": {
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 100"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": { ".validate": false }
+            },
+            "finishedAt": {
+              ".write": "auth.uid === $uid && root.child('games/' + $gid + '/status').val() === 'playing' && !data.exists()",
+              ".validate": "!data.exists() && newData.val() === now && root.child('games/' + $gid + '/status').val() === 'playing' && (data.parent().child('mode').val() === 'offline' || data.parent().child('guess/value').val() === root.child('numbers/' + $gid + '/' + $uid).val())"
+            },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    },
+    "numbers": {
+      "$gid": {
+        ".write": "auth != null && root.child('games/' + $gid + '/host').val() === auth.uid && (!newData.exists() || (!data.exists() && root.child('games/' + $gid + '/status').val() === 'lobby'))",
+        "$uid": {
+          ".read": "auth != null && ((auth.uid === $uid && (root.child('games/' + $gid + '/players/' + $uid + '/mode').val() === 'offline' || root.child('games/' + $gid + '/status').val() === 'ended')) || (auth.uid !== $uid && root.child('games/' + $gid + '/players/' + auth.uid + '/mode').val() === 'online' && root.child('games/' + $gid + '/players/' + $uid + '/mode').val() === 'online' && root.child('games/' + $gid + '/players/' + auth.uid + '/groupId').val() === root.child('games/' + $gid + '/players/' + $uid + '/groupId').val()))",
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 100 && root.child('games/' + $gid + '/players/' + $uid).exists()"
+        }
+      }
+    }
+  }
+}
