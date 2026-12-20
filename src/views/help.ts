@@ -7,9 +7,9 @@ const keepLabels = (html: string) => html.replace(/「[^」<]+」/g, (m) => `<sp
 export function helpView() {
   app.innerHTML = keepLabels(`
     <main class="page narrow help">
-      <p><a href="#/">headnumber</a></p>
+      <p><a href="#/">私の数字はなに？</a></p>
       <h1 class="title">遊び方</h1>
-      <p>自分の数字は見えません。<wbr>まわりの人に質問して、<wbr>自分の数字を当てるゲームです。<wbr>早く当てた人ほど上の順位になります。</p>
+      <p>「私の数字はなに？」は、<wbr>自分には見えない自分の数字を、<wbr>まわりの人に質問して<wbr>当てるゲームです。<wbr>早く当てた人ほど上の順位になります。</p>
 
       <h2>ルール</h2>
       <ul>

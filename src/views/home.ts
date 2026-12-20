@@ -5,7 +5,7 @@ import { $, app, footer } from '../ui';
 export function homeView() {
   app.innerHTML = `
     <main class="page center">
-      <h1 class="title">headnumber</h1>
+      <h1 class="title">私の数字はなに？</h1>
       <p class="lead">自分の数字は見えません。<wbr>まわりに質問して当ててください</p>
       <button class="primary" id="create">ゲームを作る</button>
       <a href="#/help">遊び方</a>

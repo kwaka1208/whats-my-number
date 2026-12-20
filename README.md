@@ -1,4 +1,4 @@
-# headnumber
+# 私の数字はなに？
 
 自分の数字を当てるパーティーゲームのブラウザ版です。各プレイヤーは頭の上に数字を掲げます。自分の数字は見えませんが、他の人からは見えます。まわりに質問して、自分の数字を当ててください。
 
@@ -104,11 +104,11 @@ Firebase のウェブ用の設定値は、ブラウザに渡る公開情報で�
 ルールをたびたび変えるなら、こちらが楽です。ターミナルで、次のコマンドを順に実行します。
 
 ```bash
-git clone https://github.com/kwaka1208/headnumber.git
+git clone https://github.com/kwaka1208/whats-my-number.git
 ```
 
 ```bash
-cd headnumber
+cd whats-my-number
 ```
 
 ```bash
