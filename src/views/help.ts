@@ -1,8 +1,8 @@
 import { GAME_NAME, MAX_NUMBER, RETRY_WAIT_MS } from '../game';
 import { app, footer } from '../ui';
 
-/** ボタン名などのかぎかっこ内は、途中で改行しない */
-const keepLabels = (html: string) => html.replace(/「[^」<]+」/g, (m) => `<span class="label">${m}</span>`);
+/** ボタン名などの短いかぎかっこ内は、途中で改行しない（長い例文は折り返す） */
+const keepLabels = (html: string) => html.replace(/「[^」<]{1,12}」/g, (m) => `<span class="label">${m}</span>`);
 
 export function helpView() {
   app.innerHTML = keepLabels(`
@@ -15,7 +15,7 @@ export function helpView() {
       <ul>
         <li>数字は1から${MAX_NUMBER}まで。<wbr>同じ数字の人はいません</li>
         <li>質問は、<wbr>「はい」か「いいえ」で答えられるものにします</li>
-        <li>質問の中で数字を使ってはいけません。<wbr>「50ですか？」<wbr>「50より大きいですか？」<wbr>のような質問はできません。<wbr>「偶数ですか？」<wbr>「ゾロ目ですか？」<wbr>のように聞きます</li>
+        <li>質問の中で数字を使ってはいけません。<wbr>「50ですか？」<wbr>「50より大きいですか？」<wbr>のような質問はできません。<wbr>数字を何かに見立てて、<wbr>「この数字が万円の給料だったら、多いですか？」<wbr>のように聞きます</li>
         <li>その場で参加する人と、<wbr>離れた場所から参加する人が、<wbr>同じゲームで遊べます</li>
       </ul>
 
