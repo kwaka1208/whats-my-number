@@ -4,3 +4,4 @@ dist/
 .env.local
 .firebaserc
 *-debug.log
+firebase_secret.js
