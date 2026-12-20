@@ -1,4 +1,4 @@
-import { get, onValue, ref, remove, serverTimestamp, set, update } from 'firebase/database';
+import { get, onValue, ref, remove, runTransaction, serverTimestamp, set, update } from 'firebase/database';
 import { db } from './firebase';
 
 export type Mode = 'offline' | 'online';
@@ -95,17 +95,28 @@ export const finishOffline = (gid: string, uid: string) =>
  * 「正解のときだけ終了時刻を書き込める」というルールで当たりを判定する。
  */
 export async function submitGuess(gid: string, uid: string, value: number): Promise<'hit' | 'miss' | 'wait'> {
+  const base = `games/${gid}/players/${uid}`;
   try {
-    await set(ref(db, `games/${gid}/players/${uid}/guess`), { value, at: serverTimestamp() });
+    await writeConfirmed(`${base}/guess`, { value, at: serverTimestamp() });
   } catch {
     return 'wait';
   }
   try {
-    await set(ref(db, `games/${gid}/players/${uid}/finishedAt`), serverTimestamp());
+    await writeConfirmed(`${base}/finishedAt`, serverTimestamp());
     return 'hit';
   } catch {
     return 'miss';
   }
+}
+
+/**
+ * サーバーが受け付けてから画面に反映する書き込み。
+ * 通常の set は先に手元へ反映され、ルールで拒否されると取り消されるため、
+ * 外れたのに一瞬「当たりました」が出てしまう。
+ */
+async function writeConfirmed(path: string, value: unknown) {
+  const result = await runTransaction(ref(db, path), () => value, { applyLocally: false });
+  if (!result.committed) throw new Error('not committed');
 }
 
 export async function gameExists(gid: string) {
