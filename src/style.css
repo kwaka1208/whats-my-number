@@ -264,6 +264,40 @@ button.small {
   text-align: left;
 }
 
+/* ヘルプ */
+.help h2 {
+  margin-top: 32px;
+}
+
+.help ul,
+.help ol {
+  padding-left: 1.4em;
+}
+
+.help .label {
+  white-space: nowrap;
+}
+
+.help li {
+  margin-bottom: 8px;
+}
+
+.help a,
+.help-link,
+.center > a {
+  color: var(--theme);
+}
+
+.help-link {
+  display: inline-block;
+  margin-top: 12px;
+}
+
+.board-help {
+  float: right;
+  margin: 0 0 8px;
+}
+
 /* ホスト画面 */
 .host {
   display: grid;

@@ -8,6 +8,7 @@ export function homeView() {
       <h1 class="title">headnumber</h1>
       <p class="lead">自分の数字は見えません。<wbr>まわりに質問して当ててください</p>
       <button class="primary" id="create">ゲームを作る</button>
+      <a href="#/help">遊び方</a>
       <p class="error" id="error" hidden></p>
     </main>
     ${footer}`;

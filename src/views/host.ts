@@ -56,6 +56,7 @@ export async function hostView(gid: string) {
             <a class="qr" id="qr" href="${esc(joinUrl)}" target="_blank" rel="noopener noreferrer" aria-label="参加用のページを別のタブで開く"></a>
             <p class="join-url">${esc(joinUrl)}</p>
             <p class="code">ゲームコード <strong>${esc(gid)}</strong></p>
+            <a class="help-link" href="#/help" target="_blank" rel="noopener">遊び方</a>
           </section>
           <section class="side">
             <h2>オンラインのグループ</h2>
@@ -94,6 +95,7 @@ export async function hostView(gid: string) {
       app.innerHTML = `
         <main class="page host">
           <section class="board">
+            <a class="help-link board-help" href="#/help" target="_blank" rel="noopener">遊び方</a>
             <div class="board-head">
               <p class="elapsed" id="elapsed"></p>
               <p class="remaining" id="remaining"></p>
