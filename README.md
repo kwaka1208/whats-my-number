@@ -40,38 +40,114 @@
 
 ## 自分で立ち上げる
 
-### 1. Firebase の準備
+公開までの流れは次の4段階です。作業はすべて、ブラウザと自分のPCで行います。
 
-1. [Firebase コンソール](https://console.firebase.google.com/)でプロジェクトを作る（無料の Spark プランで動きます）
-2. 「Authentication」→「ログイン方法」で「匿名」を有効にする
-3. 「Realtime Database」でデータベースを作る
-4. 「プロジェクトの設定」→「マイアプリ」でウェブアプリを追加し、設定値を控える
-5. セキュリティルールを反映する
+1. Firebase のプロジェクトを用意する
+2. セキュリティルールを反映する
+3. GitHub に設定値を登録する
+4. GitHub Pages で公開する
+
+### 用意するもの
+
+- Google アカウント（Firebase を使うため）
+- このリポジトリ、またはフォークしたリポジトリ
+- 手順2をコマンドで行う場合は、PC に [Node.js](https://nodejs.org/) 22 以上と Git
+
+### 1. Firebase のプロジェクトを用意する
+
+[Firebase コンソール](https://console.firebase.google.com/)で、次の順に操作します。無料の Spark プランのままで動きます。
+
+1. 「プロジェクトを作成」から、新しいプロジェクトを作る。Google アナリティクスは不要です
+2. 左のメニューの「構築」→「Authentication」を開き、「始める」を押す。「ログイン方法」タブで「匿名」を選び、有効にして保存する
+3. 「構築」→「Realtime Database」を開き、「データベースを作成」を押す
+   - ロケーションは、参加者に近い地域を選ぶ（日本なら「シンガポール」）
+   - セキュリティルールは「ロックモードで開始」を選ぶ。手順2で正しいルールに置き換えます
+4. データベースの画面の上部に出る URL（`https://〜.firebasedatabase.app` など）を控える。これが `VITE_FIREBASE_DATABASE_URL` です
+5. 左上の歯車から「プロジェクトの設定」を開く。「マイアプリ」でウェブ（`</>` のアイコン）を選び、アプリのニックネームを入れて登録する。Firebase Hosting の設定は不要です
+6. 表示された `firebaseConfig` の値を控える
+
+`firebaseConfig` の値と、GitHub に登録する名前の対応は次のとおりです。
+
+| firebaseConfig | GitHub の Variables |
+|---|---|
+| `apiKey` | `VITE_FIREBASE_API_KEY` |
+| `authDomain` | `VITE_FIREBASE_AUTH_DOMAIN` |
+| `databaseURL` | `VITE_FIREBASE_DATABASE_URL` |
+| `projectId` | `VITE_FIREBASE_PROJECT_ID` |
+| `appId` | `VITE_FIREBASE_APP_ID` |
+
+アプリを登録する前にデータベースを作っていないと、`firebaseConfig` に `databaseURL` が出ません。その場合は手順4で控えた URL を使います。
+
+Firebase のウェブ用の設定値は、ブラウザに渡る公開情報です。秘密にする必要はありません。データはセキュリティルールで守ります。
+
+### 2. セキュリティルールを反映する
+
+オンライン参加者が自分の数字を読めないようにする仕組みは、このルールで動いています。反映しないとゲームが正しく動きません。方法は2つあります。
+
+#### 方法A：Firebase コンソールに貼り付ける
+
+ツールのインストールは不要です。
+
+1. Firebase コンソールで「Realtime Database」の「ルール」タブを開く
+2. このリポジトリの [`database.rules.json`](database.rules.json) の中身をすべてコピーし、元の内容と置き換えて貼り付ける
+3. 「公開」を押す
+
+#### 方法B：自分の PC でコマンドを実行する
+
+ルールをたびたび変えるなら、こちらが楽です。ターミナルで、次のコマンドを順に実行します。
+
+```bash
+git clone https://github.com/kwaka1208/headnumber.git
+```
+
+```bash
+cd headnumber
+```
+
+```bash
+npm install
+```
+
+Firebase にログインします。ブラウザが開くので、手順1で使った Google アカウントでログインします。
 
 ```bash
 npx firebase login
 ```
 
+使う Firebase プロジェクトを選びます。一覧から手順1のプロジェクトを選び、別名を聞かれたら `default` と入れます。選んだ内容は `.firebaserc` に保存されます。このファイルは Git の管理から外してあります。
+
 ```bash
 npx firebase use --add
 ```
+
+ルールを反映します。
 
 ```bash
 npm run deploy:rules
 ```
 
-### 2. GitHub Pages で公開する
+`npm error could not determine executable to run` と出たときは、`npm install` が済んでいません。もう一度 `npm install` を実行してください。
 
-1. リポジトリの「Settings」→「Pages」で、Source を「GitHub Actions」にする
-2. 「Settings」→「Secrets and variables」→「Actions」の「Variables」に、控えた設定値を登録する
-   - `VITE_FIREBASE_API_KEY`
-   - `VITE_FIREBASE_AUTH_DOMAIN`
-   - `VITE_FIREBASE_DATABASE_URL`
-   - `VITE_FIREBASE_PROJECT_ID`
-   - `VITE_FIREBASE_APP_ID`
-3. `main` に push すると、テストのあとに自動で公開されます
+ルールを変えたときは、そのたびに反映し直します。
 
-Firebase のウェブ用の設定値は、ブラウザに渡る公開情報です。データの守りはセキュリティルールが担います。
+### 3. GitHub に設定値を登録する
+
+1. GitHub でリポジトリを開き、「Settings」→「Secrets and variables」→「Actions」を開く
+2. 「Variables」タブで「New repository variable」を押し、手順1で控えた5つの値を、上の表の名前で1つずつ登録する
+
+「Secrets」ではなく「Variables」に登録します。名前が1文字でも違うと、公開したページが Firebase につながりません。
+
+### 4. GitHub Pages で公開する
+
+1. 「Settings」→「Pages」を開き、「Build and deployment」の Source を「GitHub Actions」にする
+2. 「Actions」タブを開き、「Test and deploy」を選んで「Run workflow」を押す。以後は `main` に push するたびに自動で公開されます
+3. 終わると、`https://<ユーザー名>.github.io/<リポジトリ名>/` で開けるようになります。URL は「Settings」→「Pages」にも出ます
+
+### うまく動かないとき
+
+- **「ゲームを作れませんでした」と出る**：匿名認証が有効になっているか、Variables の5つの値が正しいかを確かめる。値を直したら、「Run workflow」で公開し直す
+- **開始しても数字が出ない、当たりの判定がおかしい**：セキュリティルールが反映されているかを、コンソールの「ルール」タブで確かめる
+- **Actions のデプロイが失敗する**：Pages の Source が「GitHub Actions」になっているかを確かめる
 
 ## 開発
 
