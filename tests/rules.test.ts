@@ -51,6 +51,9 @@ async function lobby() {
       }),
     );
   }
+  for (const uid of ['on1', 'on2']) {
+    await assertSucceeds(set(ref(host, `games/${G}/players/${uid}/approved`), true));
+  }
 }
 
 async function start() {
@@ -136,6 +139,69 @@ describe('数字の見え方', () => {
     await start();
     await assertSucceeds(set(ref(db('host'), `games/${G}/status`), 'ended'));
     expect((await assertSucceeds(get(ref(db('on1'), `numbers/${G}/on1`)))).val()).toBe(20);
+  });
+});
+
+describe('ホストの承認', () => {
+  it('自分で自分を承認できない', async () => {
+    await lobby();
+    await assertFails(set(ref(db('on1'), `games/${G}/players/on1/approved`), true));
+    await assertFails(
+      set(ref(db('x'), `games/${G}/players/x`), {
+        name: 'x',
+        mode: 'online',
+        groupId: 'g1',
+        approved: true,
+        joinedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  it('承認されていない人は、同じグループの数字を読めない', async () => {
+    await lobby();
+    await assertSucceeds(
+      set(ref(db('spy'), `games/${G}/players/spy`), {
+        name: 'spy',
+        mode: 'online',
+        groupId: 'g1',
+        joinedAt: serverTimestamp(),
+      }),
+    );
+    await assertSucceeds(
+      update(ref(db('host')), {
+        [`games/${G}/status`]: 'playing',
+        [`games/${G}/startedAt`]: serverTimestamp(),
+        [`numbers/${G}`]: { off: 10, on1: 20, on2: 30, spy: 40 },
+      }),
+    );
+    await assertFails(get(ref(db('spy'), `numbers/${G}/on1`)));
+    await assertSucceeds(get(ref(db('on1'), `numbers/${G}/on2`)));
+  });
+});
+
+describe('もう一度遊ぶ', () => {
+  it('ホストは終了後に開始前の状態へ戻し、また数字を配れる', async () => {
+    await lobby();
+    await start();
+    await assertSucceeds(set(ref(db('off'), `games/${G}/players/off/finishedAt`), serverTimestamp()));
+    await assertSucceeds(set(ref(db('host'), `games/${G}/status`), 'ended'));
+    await assertSucceeds(
+      update(ref(db('host')), {
+        [`games/${G}/status`]: 'lobby',
+        [`games/${G}/startedAt`]: null,
+        [`numbers/${G}`]: null,
+        [`games/${G}/players/off/finishedAt`]: null,
+      }),
+    );
+    await start();
+    expect((await get(ref(db('off'), `numbers/${G}/off`))).val()).toBe(10);
+  });
+
+  it('ホスト以外は開始前に戻せない', async () => {
+    await lobby();
+    await start();
+    await assertSucceeds(set(ref(db('host'), `games/${G}/status`), 'ended'));
+    await assertFails(set(ref(db('on1'), `games/${G}/status`), 'lobby'));
   });
 });
 

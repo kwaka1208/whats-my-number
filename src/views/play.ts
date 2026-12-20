@@ -71,6 +71,15 @@ export async function playView(gid: string) {
     });
   }
 
+  function resetNumberWatches() {
+    numberWatches.forEach((stopWatch) => stopWatch());
+    numberWatches.clear();
+    numbers.clear();
+    stopMyNumber?.();
+    stopMyNumber = null;
+    myNumber = null;
+  }
+
   function buildScreen(name: string) {
     switch (name) {
       case 'missing':
@@ -80,11 +89,17 @@ export async function playView(gid: string) {
       case 'join':
         return buildJoin();
       case 'waiting':
+        resetNumberWatches(); // もう一度遊ぶときは、前の回の購読を外して読み直す
         app.innerHTML = `
           <main class="page center">
             <p class="muted" id="where"></p>
             <h1 class="title" id="my-name"></h1>
-            <p class="lead">ホストが開始すると、<wbr>すぐに始まります</p>
+            <p class="lead" id="wait-message"></p>
+            <div class="mates" id="mates" hidden>
+              <h2>グループのメンバー</h2>
+              <ul class="list" id="mate-list"></ul>
+              <p class="muted">知らない名前があれば、<wbr>ホストに伝えてください</p>
+            </div>
             <button class="link" id="cancel">参加をやめる</button>
           </main>`;
         $('#cancel').addEventListener('click', () => removePlayer(gid, me));
@@ -267,6 +282,20 @@ export async function playView(gid: string) {
       case 'waiting':
         $('#my-name').textContent = p!.name;
         $('#where').textContent = p!.mode === 'offline' ? 'その場で参加' : `${placeLabel(g, p!)}で参加`;
+        $('#wait-message').textContent =
+          p!.mode === 'online' && !p!.approved ? 'ホストの承認を待っています' : 'ホストが開始すると、すぐに始まります';
+        $('#mates').hidden = p!.mode !== 'online';
+        if (p!.mode === 'online') {
+          $('#mate-list').innerHTML = Object.entries(g.players ?? {})
+            .filter(([, m]) => m.mode === 'online' && m.groupId === p!.groupId)
+            .map(
+              ([uid, m]) =>
+                `<li><span>${esc(m.name)}${uid === me ? '（あなた）' : ''}</span>${
+                  m.approved ? '' : '<span class="pending">承認待ち</span>'
+                }</li>`,
+            )
+            .join('');
+        }
         return;
       case 'offline':
         $('#number').textContent = myNumber == null ? '' : String(myNumber);

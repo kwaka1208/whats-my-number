@@ -246,6 +246,24 @@ legend {
   border-bottom: 1px solid var(--line);
 }
 
+button.small {
+  min-height: 32px;
+  padding: 2px 14px;
+  font-size: 0.9rem;
+}
+
+.pending {
+  margin-left: 8px;
+  font-size: 0.85rem;
+  color: var(--error);
+}
+
+.mates {
+  width: 100%;
+  max-width: 320px;
+  text-align: left;
+}
+
 /* ホスト画面 */
 .host {
   display: grid;

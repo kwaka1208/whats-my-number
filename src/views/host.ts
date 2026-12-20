@@ -2,6 +2,7 @@ import QRCode from 'qrcode';
 import { ensureUser, serverNow } from '../firebase';
 import {
   addGroup,
+  approvePlayer,
   cleanupGame,
   endGame,
   formatElapsed,
@@ -10,6 +11,7 @@ import {
   ranking,
   removeGroup,
   removePlayer,
+  restartGame,
   startGame,
   startProblem,
   watchGame,
@@ -109,8 +111,13 @@ export async function hostView(gid: string) {
         timer = window.setInterval(() => current && tick(current), 1000);
       } else {
         $('#actions').innerHTML = `
-          <a class="button" href="#/">新しいゲームを作る</a>
+          <button class="primary" id="restart">もう一度遊ぶ</button>
           <button id="cleanup">このゲームを片付ける</button>`;
+        $('#restart').addEventListener('click', async (e) => {
+          if (!current) return;
+          (e.currentTarget as HTMLButtonElement).disabled = true;
+          await restartGame(gid, current);
+        });
         $('#cleanup').addEventListener('click', async () => {
           if (!confirm('参加者と結果のデータを消します。よろしいですか？')) return;
           await cleanupGame(gid);
@@ -121,8 +128,9 @@ export async function hostView(gid: string) {
   }
 
   async function onClick(e: Event) {
-    const target = (e.target as HTMLElement).closest<HTMLElement>('[data-remove-group],[data-remove-player]');
+    const target = (e.target as HTMLElement).closest<HTMLElement>('[data-remove-group],[data-remove-player],[data-approve]');
     if (!target) return;
+    if (target.dataset.approve) await approvePlayer(gid, target.dataset.approve);
     if (target.dataset.removeGroup) await removeGroup(gid, target.dataset.removeGroup);
     if (target.dataset.removePlayer && confirm(`${target.dataset.name}さんを参加者から外しますか？`)) {
       await removePlayer(gid, target.dataset.removePlayer);
@@ -163,7 +171,13 @@ export async function hostView(gid: string) {
               <ul class="list">${s.items
                 .map(
                   ([uid, p]) =>
-                    `<li>${esc(p.name)} <button class="link" data-remove-player="${esc(uid)}" data-name="${esc(p.name)}">外す</button></li>`,
+                    `<li><span>${esc(p.name)}${
+                      p.mode === 'online' && !p.approved ? ' <span class="pending">承認待ち</span>' : ''
+                    }</span><span>${
+                      p.mode === 'online' && !p.approved
+                        ? `<button class="small" data-approve="${esc(uid)}">承認</button>`
+                        : ''
+                    }<button class="link" data-remove-player="${esc(uid)}" data-name="${esc(p.name)}">外す</button></span></li>`,
                 )
                 .join('')}</ul>`,
             )

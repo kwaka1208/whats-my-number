@@ -8,6 +8,8 @@ export interface Player {
   name: string;
   mode: Mode;
   groupId?: string;
+  /** オンライン参加者をホストが承認したか */
+  approved?: boolean;
   joinedAt: number;
   finishedAt?: number;
   guess?: { value: number; at: number };
@@ -83,7 +85,24 @@ export function startGame(gid: string, game: Game) {
   });
 }
 
+export const approvePlayer = (gid: string, uid: string) =>
+  set(ref(db, `games/${gid}/players/${uid}/approved`), true);
+
 export const endGame = (gid: string) => set(ref(db, `games/${gid}/status`), 'ended');
+
+/** 同じ参加者・グループのまま、開始前の状態に戻す */
+export function restartGame(gid: string, game: Game) {
+  const changes: Record<string, null | string> = {
+    [`games/${gid}/status`]: 'lobby',
+    [`games/${gid}/startedAt`]: null,
+    [`numbers/${gid}`]: null,
+  };
+  for (const uid of Object.keys(game.players ?? {})) {
+    changes[`games/${gid}/players/${uid}/finishedAt`] = null;
+    changes[`games/${gid}/players/${uid}/guess`] = null;
+  }
+  return update(ref(db), changes);
+}
 
 export const cleanupGame = (gid: string) => update(ref(db), { [`games/${gid}`]: null, [`numbers/${gid}`]: null });
 
@@ -141,6 +160,7 @@ export function startProblem(game: Game): string | null {
   const players = Object.values(game.players ?? {});
   if (players.length === 0) return '参加者がまだいません';
   if (players.length > MAX_NUMBER) return `参加できるのは${MAX_NUMBER}人までです`;
+  if (players.some((p) => p.mode === 'online' && !p.approved)) return '承認待ちの人がいます';
   for (const [groupId, group] of Object.entries(game.groups ?? {})) {
     const count = players.filter((p) => p.mode === 'online' && p.groupId === groupId).length;
     if (count === 1) return `グループ「${group.name}」が1人です。2人以上にしてください`;
