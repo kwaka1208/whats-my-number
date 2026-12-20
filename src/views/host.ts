@@ -51,7 +51,7 @@ export async function hostView(gid: string) {
         <main class="page host">
           <section class="join-panel">
             <h1 class="title">参加はこちら</h1>
-            <div class="qr" id="qr"></div>
+            <a class="qr" id="qr" href="${esc(joinUrl)}" target="_blank" rel="noopener noreferrer" aria-label="参加用のページを別のタブで開く"></a>
             <p class="join-url">${esc(joinUrl)}</p>
             <p class="code">ゲームコード <strong>${esc(gid)}</strong></p>
           </section>

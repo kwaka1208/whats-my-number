@@ -90,6 +90,17 @@ h3 {
   color: var(--muted);
 }
 
+/* 回転ロック中でも端末の向きに合わせる（src/orientation.ts） */
+html.rotated #app {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: var(--rotated-width);
+  height: var(--rotated-height);
+  transform: translate(-50%, -50%) rotate(var(--rotate));
+  overflow: auto;
+}
+
 /* ボタンと入力 */
 button,
 .button {
@@ -248,8 +259,10 @@ legend {
 }
 
 .qr {
+  display: block;
   width: min(100%, 60vh);
   margin: 16px auto;
+  cursor: pointer;
 }
 
 .qr svg {
@@ -377,11 +390,12 @@ legend {
   background: var(--theme);
   color: #ffffff;
   padding: 16px;
+  container-type: size;
 }
 
 .number {
   margin: auto 0;
-  font-size: min(62vw, 70dvh);
+  font-size: min(62cqw, 70cqh);
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;

@@ -14,11 +14,13 @@ import {
   watchGame,
   watchNumber,
 } from '../game';
+import { startAutoRotate } from '../orientation';
 import { $, app, esc, keepScreenOn, message, onLeave } from '../ui';
 
 const NAME_KEY = 'headnumber:name';
 
 export async function playView(gid: string) {
+  onLeave(startAutoRotate());
   const user = await ensureUser();
   const me = user.uid;
   let game: Game | null = null;
