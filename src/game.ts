@@ -7,9 +7,8 @@ export type Status = 'lobby' | 'playing' | 'ended';
 export interface Player {
   name: string;
   mode: Mode;
+  /** オンライン参加者のグループ。ホストだけが決められる */
   groupId?: string;
-  /** オンライン参加者をホストが承認したか */
-  approved?: boolean;
   joinedAt: number;
   finishedAt?: number;
   guess?: { value: number; at: number };
@@ -62,10 +61,40 @@ export const addGroup = (gid: string, name: string) =>
 
 export const removeGroup = (gid: string, groupId: string) => remove(ref(db, `games/${gid}/groups/${groupId}`));
 
-export function joinGame(gid: string, uid: string, name: string, mode: Mode, groupId?: string) {
-  const player: Record<string, unknown> = { name, mode, joinedAt: serverTimestamp() };
-  if (mode === 'online') player.groupId = groupId;
-  return set(ref(db, `games/${gid}/players/${uid}`), player);
+export const joinGame = (gid: string, uid: string, name: string, mode: Mode) =>
+  set(ref(db, `games/${gid}/players/${uid}`), { name, mode, joinedAt: serverTimestamp() });
+
+/** オンライン参加者をグループに入れる。null でグループから外す */
+export const assignGroup = (gid: string, uid: string, groupId: string | null) =>
+  set(ref(db, `games/${gid}/players/${uid}/groupId`), groupId);
+
+function shuffle<T>(items: T[]): T[] {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/**
+ * オンライン参加者を、1グループあたり size 人ずつランダムに分ける。
+ * グループの数は「人数 ÷ size」の切り捨てにし、余った人は他のグループに1人ずつ足す。
+ * こうすると、1人だけのグループができない。今あるグループは作り直す。
+ */
+export function makeRandomGroups(gid: string, game: Game, size: number) {
+  const online = shuffle(
+    Object.entries(game.players ?? {})
+      .filter(([, p]) => p.mode === 'online')
+      .map(([uid]) => uid),
+  );
+  const count = Math.max(1, Math.floor(online.length / size));
+  const ids = Array.from({ length: count }, () => `g${randomCode(5)}`);
+  const changes: Record<string, unknown> = {};
+  for (const old of Object.keys(game.groups ?? {})) changes[`games/${gid}/groups/${old}`] = null;
+  ids.forEach((id, i) => (changes[`games/${gid}/groups/${id}`] = { name: `グループ${i + 1}` }));
+  online.forEach((uid, i) => (changes[`games/${gid}/players/${uid}/groupId`] = ids[i % count]));
+  return update(ref(db), changes);
 }
 
 export const removePlayer = (gid: string, uid: string) => remove(ref(db, `games/${gid}/players/${uid}`));
@@ -73,11 +102,7 @@ export const removePlayer = (gid: string, uid: string) => remove(ref(db, `games/
 /** 参加者に重複なしで数字を配り、同時にゲームを開始する */
 export function startGame(gid: string, game: Game) {
   const uids = Object.keys(game.players ?? {});
-  const pool = Array.from({ length: MAX_NUMBER }, (_, i) => i + 1);
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
+  const pool = shuffle(Array.from({ length: MAX_NUMBER }, (_, i) => i + 1));
   const numbers = Object.fromEntries(uids.map((uid, i) => [uid, pool[i]]));
   return update(ref(db), {
     [`games/${gid}/status`]: 'playing',
@@ -85,9 +110,6 @@ export function startGame(gid: string, game: Game) {
     [`numbers/${gid}`]: numbers,
   });
 }
-
-export const approvePlayer = (gid: string, uid: string) =>
-  set(ref(db, `games/${gid}/players/${uid}/approved`), true);
 
 export const endGame = (gid: string) => set(ref(db, `games/${gid}/status`), 'ended');
 
@@ -161,7 +183,7 @@ export function startProblem(game: Game): string | null {
   const players = Object.values(game.players ?? {});
   if (players.length === 0) return '参加者がまだいません';
   if (players.length > MAX_NUMBER) return `参加できるのは${MAX_NUMBER}人までです`;
-  if (players.some((p) => p.mode === 'online' && !p.approved)) return '承認待ちの人がいます';
+  if (players.some((p) => p.mode === 'online' && !p.groupId)) return 'グループが決まっていない人がいます';
   for (const [groupId, group] of Object.entries(game.groups ?? {})) {
     const count = players.filter((p) => p.mode === 'online' && p.groupId === groupId).length;
     if (count === 1) return `グループ「${group.name}」が1人です。2人以上にしてください`;

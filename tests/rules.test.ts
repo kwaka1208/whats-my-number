@@ -43,16 +43,9 @@ async function lobby() {
   );
   for (const uid of ['on1', 'on2']) {
     await assertSucceeds(
-      set(ref(db(uid), `games/${G}/players/${uid}`), {
-        name: uid,
-        mode: 'online',
-        groupId: 'g1',
-        joinedAt: serverTimestamp(),
-      }),
+      set(ref(db(uid), `games/${G}/players/${uid}`), { name: uid, mode: 'online', joinedAt: serverTimestamp() }),
     );
-  }
-  for (const uid of ['on1', 'on2']) {
-    await assertSucceeds(set(ref(host, `games/${G}/players/${uid}/approved`), true));
+    await assertSucceeds(set(ref(host, `games/${G}/players/${uid}/groupId`), 'g1'));
   }
 }
 
@@ -73,16 +66,9 @@ describe('ゲームの作成と参加', () => {
     );
   });
 
-  it('存在しないグループには参加できない', async () => {
+  it('存在しないグループには入れられない', async () => {
     await lobby();
-    await assertFails(
-      set(ref(db('x'), `games/${G}/players/x`), {
-        name: 'x',
-        mode: 'online',
-        groupId: 'nope',
-        joinedAt: serverTimestamp(),
-      }),
-    );
+    await assertFails(set(ref(db('host'), `games/${G}/players/on1/groupId`), 'nope'));
   });
 
   it('他人の参加情報は書けない', async () => {
@@ -142,30 +128,24 @@ describe('数字の見え方', () => {
   });
 });
 
-describe('ホストの承認', () => {
-  it('自分で自分を承認できない', async () => {
+describe('グループ分け', () => {
+  it('参加者は自分でグループを選べない', async () => {
     await lobby();
-    await assertFails(set(ref(db('on1'), `games/${G}/players/on1/approved`), true));
+    await assertFails(set(ref(db('on1'), `games/${G}/players/on1/groupId`), 'g1'));
     await assertFails(
       set(ref(db('x'), `games/${G}/players/x`), {
         name: 'x',
         mode: 'online',
         groupId: 'g1',
-        approved: true,
         joinedAt: serverTimestamp(),
       }),
     );
   });
 
-  it('承認されていない人は、同じグループの数字を読めない', async () => {
+  it('グループに入っていない人は、誰の数字も読めない', async () => {
     await lobby();
     await assertSucceeds(
-      set(ref(db('spy'), `games/${G}/players/spy`), {
-        name: 'spy',
-        mode: 'online',
-        groupId: 'g1',
-        joinedAt: serverTimestamp(),
-      }),
+      set(ref(db('spy'), `games/${G}/players/spy`), { name: 'spy', mode: 'online', joinedAt: serverTimestamp() }),
     );
     await assertSucceeds(
       update(ref(db('host')), {
@@ -176,6 +156,25 @@ describe('ホストの承認', () => {
     );
     await assertFails(get(ref(db('spy'), `numbers/${G}/on1`)));
     await assertSucceeds(get(ref(db('on1'), `numbers/${G}/on2`)));
+  });
+
+  it('ホストはグループを作り直して、まとめて割り当てられる', async () => {
+    await lobby();
+    await assertSucceeds(
+      update(ref(db('host')), {
+        [`games/${G}/groups/g1`]: null,
+        [`games/${G}/groups/n1`]: { name: 'グループ1' },
+        [`games/${G}/players/on1/groupId`]: 'n1',
+        [`games/${G}/players/on2/groupId`]: 'n1',
+      }),
+    );
+  });
+
+  it('開始後はグループを変えられない', async () => {
+    await lobby();
+    await assertSucceeds(set(ref(db('host'), `games/${G}/groups/g2`), { name: 'B' }));
+    await start();
+    await assertFails(set(ref(db('host'), `games/${G}/players/on1/groupId`), 'g2'));
   });
 });
 

@@ -2,12 +2,13 @@ import QRCode from 'qrcode';
 import { ensureUser, serverNow } from '../firebase';
 import {
   addGroup,
-  approvePlayer,
+  assignGroup,
   cleanupGame,
   endGame,
   formatElapsed,
   GAME_NAME,
   type Game,
+  makeRandomGroups,
   placeLabel,
   ranking,
   removeGroup,
@@ -61,14 +62,21 @@ export async function hostView(gid: string) {
             <a class="help-link" href="#/help" target="_blank" rel="noopener">遊び方</a>
           </section>
           <section class="side">
-            <h2>オンラインのグループ</h2>
-            <form id="group-form" class="inline-form">
-              <input id="group-name" maxlength="20" placeholder="グループ名" aria-label="グループ名" required>
-              <button type="submit">追加</button>
-            </form>
-            <ul id="groups" class="list"></ul>
             <h2>参加者 <span id="count"></span></h2>
             <div id="players"></div>
+            <div id="online-tools" hidden>
+              <h2>オンラインのグループ分け</h2>
+              <form id="random-form" class="inline-form group-tool">
+                <label class="size-label">1グループ
+                  <input id="group-size" type="number" inputmode="numeric" min="2" max="20" value="3" required>
+                人</label>
+                <button type="submit">ランダムに分ける</button>
+              </form>
+              <form id="group-form" class="inline-form group-tool">
+                <input id="group-name" maxlength="20" placeholder="グループ名を入れて追加" aria-label="グループ名" required>
+                <button type="submit">追加</button>
+              </form>
+            </div>
             <p class="error" id="problem"></p>
             <button class="primary" id="start">開始する</button>
           </section>
@@ -85,9 +93,23 @@ export async function hostView(gid: string) {
         await addGroup(gid, name);
         input.value = '';
       });
+      $('#random-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!current) return;
+        const size = Number($<HTMLInputElement>('#group-size').value);
+        if (!Number.isInteger(size) || size < 2) return;
+        const assigned = Object.values(current.players ?? {}).some((p) => p.groupId);
+        if (assigned && !confirm('今のグループ分けを作り直しますか？')) return;
+        await makeRandomGroups(gid, current, size);
+      });
       app.removeEventListener('click', onClick);
       app.addEventListener('click', onClick);
-      onLeave(() => app.removeEventListener('click', onClick));
+      app.removeEventListener('change', onChange);
+      app.addEventListener('change', onChange);
+      onLeave(() => {
+        app.removeEventListener('click', onClick);
+        app.removeEventListener('change', onChange);
+      });
       $('#start').addEventListener('click', async (e) => {
         if (!current || startProblem(current)) return;
         (e.currentTarget as HTMLButtonElement).disabled = true;
@@ -132,13 +154,18 @@ export async function hostView(gid: string) {
   }
 
   async function onClick(e: Event) {
-    const target = (e.target as HTMLElement).closest<HTMLElement>('[data-remove-group],[data-remove-player],[data-approve]');
+    const target = (e.target as HTMLElement).closest<HTMLElement>('[data-remove-group],[data-remove-player]');
     if (!target) return;
-    if (target.dataset.approve) await approvePlayer(gid, target.dataset.approve);
     if (target.dataset.removeGroup) await removeGroup(gid, target.dataset.removeGroup);
     if (target.dataset.removePlayer && confirm(`${target.dataset.name}さんを参加者から外しますか？`)) {
       await removePlayer(gid, target.dataset.removePlayer);
     }
+  }
+
+  async function onChange(e: Event) {
+    const select = e.target as HTMLSelectElement;
+    if (!select.dataset.assign) return;
+    await assignGroup(gid, select.dataset.assign, select.value || null);
   }
 
   function tick(game: Game) {
@@ -150,43 +177,45 @@ export async function hostView(gid: string) {
     const players = Object.entries(game.players ?? {});
     if (game.status === 'lobby') {
       const groups = Object.entries(game.groups ?? {});
-      $('#groups').innerHTML = groups.length
-        ? groups
-            .map(([id, g]) => {
-              const used = players.some(([, p]) => p.groupId === id);
-              return `<li>${esc(g.name)}${
-                used ? '' : ` <button class="link" data-remove-group="${esc(id)}" aria-label="${esc(g.name)}を削除">削除</button>`
-              }</li>`;
-            })
-            .join('')
-        : '<li class="muted">離れた場所から参加する人がいるときに作ります</li>';
-
+      const offline = players.filter(([, p]) => p.mode === 'offline');
+      const online = players.filter(([, p]) => p.mode === 'online');
       $('#count').textContent = players.length ? `${players.length}人` : '';
-      const sections: { label: string; items: typeof players }[] = [
-        { label: 'その場', items: players.filter(([, p]) => p.mode === 'offline') },
-        ...groups.map(([id, g]) => ({ label: g.name, items: players.filter(([, p]) => p.groupId === id) })),
-      ];
+
+      const row = ([uid, p]: (typeof players)[number]) => {
+        const select =
+          p.mode === 'online'
+            ? `<select data-assign="${esc(uid)}" aria-label="${esc(p.name)}さんのグループ">
+                ${
+                  p.groupId && game.groups?.[p.groupId]
+                    ? `<option value="${esc(p.groupId)}" selected>移動</option><option value="">未定に戻す</option>`
+                    : '<option value="" selected>グループを選ぶ</option>'
+                }
+                ${groups
+                  .filter(([id]) => id !== p.groupId)
+                  .map(([id, g]) => `<option value="${esc(id)}">${esc(g.name)}</option>`)
+                  .join('')}
+              </select>`
+            : '';
+        return `<li><span>${esc(p.name)}</span><span class="row-tools">${select}<button class="link" data-remove-player="${esc(uid)}" data-name="${esc(p.name)}">外す</button></span></li>`;
+      };
+      const section = (label: string, items: typeof players, extra = '') =>
+        `<h3>${esc(label)}${extra}</h3><ul class="list">${items.map(row).join('')}</ul>`;
+
+      const unassigned = online.filter(([, p]) => !p.groupId || !game.groups?.[p.groupId]);
       $('#players').innerHTML = players.length
-        ? sections
-            .filter((s) => s.items.length)
-            .map(
-              (s) => `
-              <h3>${esc(s.label)}</h3>
-              <ul class="list">${s.items
-                .map(
-                  ([uid, p]) =>
-                    `<li><span>${esc(p.name)}${
-                      p.mode === 'online' && !p.approved ? ' <span class="pending">承認待ち</span>' : ''
-                    }</span><span>${
-                      p.mode === 'online' && !p.approved
-                        ? `<button class="small" data-approve="${esc(uid)}">承認</button>`
-                        : ''
-                    }<button class="link" data-remove-player="${esc(uid)}" data-name="${esc(p.name)}">外す</button></span></li>`,
-                )
-                .join('')}</ul>`,
-            )
-            .join('')
+        ? [
+            offline.length ? section('その場', offline) : '',
+            unassigned.length ? section('オンライン（グループ未定）', unassigned) : '',
+            ...groups.map(([id, g]) => {
+              const members = online.filter(([, p]) => p.groupId === id);
+              const remove = members.length
+                ? ''
+                : ` <button class="link" data-remove-group="${esc(id)}" aria-label="${esc(g.name)}を削除">削除</button>`;
+              return section(g.name, members, remove);
+            }),
+          ].join('')
         : '<p class="muted">QRコードを読み取ると、ここに名前が出ます</p>';
+      $('#online-tools').hidden = online.length === 0 && groups.length === 0;
 
       const problem = startProblem(game);
       $('#problem').textContent = players.length ? (problem ?? '') : '';

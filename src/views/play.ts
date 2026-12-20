@@ -150,48 +150,29 @@ export async function playView(gid: string) {
             </label>
             <label class="choice">
               <input type="radio" name="mode" value="online">
-              <span><strong>離れた場所から参加</strong><br>同じグループの人の数字が見えます。<wbr>自分の数字を予想して入力します</span>
+              <span><strong>離れた場所から参加</strong><br>グループはホストが決めます。<wbr>同じグループの人の数字が見えるので、<wbr>自分の数字を予想して入力します</span>
             </label>
           </fieldset>
-          <label id="group-field" hidden>グループ
-            <select id="group"></select>
-          </label>
           <p class="error" id="join-error"></p>
           <button class="primary" type="submit" id="join">参加する</button>
         </form>
       </main>`;
     const nameInput = $<HTMLInputElement>('#name');
     nameInput.value = localStorage.getItem(NAME_KEY) ?? '';
-    app.querySelectorAll('input[name="mode"]').forEach((el) => el.addEventListener('change', () => game && updateJoin(game)));
     $('#join-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = nameInput.value.trim();
       const mode = ($<HTMLInputElement>('input[name="mode"]:checked')).value as Mode;
-      const groupId = $<HTMLSelectElement>('#group').value;
       if (!name) return;
-      if (mode === 'online' && !groupId) return;
       localStorage.setItem(NAME_KEY, name);
       $<HTMLButtonElement>('#join').disabled = true;
       try {
-        await joinGame(gid, me, name, mode, groupId);
+        await joinGame(gid, me, name, mode);
       } catch {
         $('#join-error').textContent = '参加できませんでした。もう一度お試しください';
         $<HTMLButtonElement>('#join').disabled = false;
       }
     });
-  }
-
-  function updateJoin(g: Game) {
-    const mode = ($<HTMLInputElement>('input[name="mode"]:checked')).value;
-    const groups = Object.entries(g.groups ?? {});
-    const select = $<HTMLSelectElement>('#group');
-    const selected = select.value;
-    select.innerHTML = groups.map(([id, gr]) => `<option value="${esc(id)}">${esc(gr.name)}</option>`).join('');
-    if (groups.some(([id]) => id === selected)) select.value = selected;
-    $('#group-field').hidden = mode !== 'online';
-    const noGroup = mode === 'online' && groups.length === 0;
-    $('#join-error').textContent = noGroup ? 'グループがまだありません。ホストに作ってもらってください' : '';
-    $<HTMLButtonElement>('#join').disabled = noGroup;
   }
 
   function buildOnline() {
@@ -280,21 +261,21 @@ export async function playView(gid: string) {
     const p = g.players?.[me];
     switch (screen) {
       case 'join':
-        return updateJoin(g);
+        return;
       case 'waiting':
         $('#my-name').textContent = p!.name;
-        $('#where').textContent = p!.mode === 'offline' ? 'その場で参加' : `${placeLabel(g, p!)}で参加`;
+        const grouped = p!.mode === 'online' && !!p!.groupId && !!g.groups?.[p!.groupId];
+        $('#where').textContent =
+          p!.mode === 'offline' ? 'その場で参加' : grouped ? `${placeLabel(g, p!)}で参加` : '離れた場所から参加';
         $('#wait-message').textContent =
-          p!.mode === 'online' && !p!.approved ? 'ホストの承認を待っています' : 'ホストが開始すると、すぐに始まります';
-        $('#mates').hidden = p!.mode !== 'online';
-        if (p!.mode === 'online') {
+          p!.mode === 'online' && !grouped ? 'ホストがグループを決めるのを待っています' : 'ホストが開始すると、すぐに始まります';
+        $('#mates').hidden = !grouped;
+        if (grouped) {
           $('#mate-list').innerHTML = Object.entries(g.players ?? {})
             .filter(([, m]) => m.mode === 'online' && m.groupId === p!.groupId)
             .map(
               ([uid, m]) =>
-                `<li><span>${esc(m.name)}${uid === me ? '（あなた）' : ''}</span>${
-                  m.approved ? '' : '<span class="pending">承認待ち</span>'
-                }</li>`,
+                `<li><span>${esc(m.name)}${uid === me ? '（あなた）' : ''}</span></li>`,
             )
             .join('');
         }

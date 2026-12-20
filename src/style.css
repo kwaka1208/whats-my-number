@@ -252,10 +252,34 @@ button.small {
   font-size: 0.9rem;
 }
 
-.pending {
-  margin-left: 8px;
-  font-size: 0.85rem;
-  color: var(--error);
+.row-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.row-tools select {
+  width: auto;
+  min-height: 36px;
+  padding: 2px 8px;
+  font-size: 0.95rem;
+}
+
+.group-tool {
+  margin-bottom: 8px;
+}
+
+.size-label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.size-label input {
+  width: 5em;
+  flex: none;
 }
 
 .mates {
