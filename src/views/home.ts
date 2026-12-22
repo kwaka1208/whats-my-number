@@ -1,5 +1,5 @@
 import { ensureUser } from '../firebase';
-import { createGame, GAME_NAME } from '../game';
+import { cleanupOldGames, createGame, GAME_NAME } from '../game';
 import { $, app, footer } from '../ui';
 
 export function homeView() {
@@ -19,6 +19,7 @@ export function homeView() {
     try {
       const user = await ensureUser();
       const gid = await createGame(user.uid);
+      cleanupOldGames(user.uid).catch(() => {});
       location.hash = `#/host/${gid}`;
     } catch {
       $('#error').hidden = false;

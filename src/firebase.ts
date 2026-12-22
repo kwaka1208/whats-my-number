@@ -36,6 +36,16 @@ export function ensureUser(): Promise<User> {
   });
 }
 
+/** サーバーとつながっているかを知らせる。起動直後の未接続は数秒待ってから知らせる */
+export function watchConnection(callback: (connected: boolean) => void) {
+  let timer: number | undefined;
+  onValue(ref(db, '.info/connected'), (snap) => {
+    clearTimeout(timer);
+    if (snap.val() === true) callback(true);
+    else timer = window.setTimeout(() => callback(false), 3000);
+  });
+}
+
 /** サーバー時刻と端末の時計のずれ（ミリ秒） */
 let serverOffset = 0;
 onValue(ref(db, '.info/serverTimeOffset'), (snap) => {

@@ -1,5 +1,5 @@
 import { get, onValue, ref, remove, runTransaction, serverTimestamp, set, update } from 'firebase/database';
-import { db } from './firebase';
+import { db, serverNow } from './firebase';
 
 export type Mode = 'offline' | 'online';
 export type Status = 'lobby' | 'playing' | 'ended';
@@ -26,6 +26,9 @@ export interface Game {
 export const GAME_NAME = '私の数字はなに？';
 export const MAX_NUMBER = 100;
 export const RETRY_WAIT_MS = 30_000;
+/** ホストが新しくゲームを作るとき、これより前に作った自分のゲームを消す */
+export const KEEP_GAME_MS = 12 * 60 * 60 * 1000;
+const HOSTED_KEY = 'hostedGames';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const randomCode = (length: number) =>
@@ -36,12 +39,43 @@ export async function createGame(uid: string): Promise<string> {
     const gid = randomCode(6);
     try {
       await set(ref(db, `games/${gid}`), { host: uid, status: 'lobby', createdAt: serverTimestamp() });
+      saveHosted([...loadHosted(), gid]);
       return gid;
     } catch {
       // 同じコードがすでに使われていたときは作り直す
     }
   }
   throw new Error('ゲームを作れませんでした');
+}
+
+function loadHosted(): string[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(HOSTED_KEY) ?? '[]');
+    return Array.isArray(list) ? list.filter((g) => typeof g === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+const saveHosted = (list: string[]) => localStorage.setItem(HOSTED_KEY, JSON.stringify([...new Set(list)]));
+
+/**
+ * このブラウザで作ったゲームのうち、片付け忘れて古くなったものを消す。
+ * サーバー側の処理を使わずにデータが残り続けないようにするため。
+ */
+export async function cleanupOldGames(uid: string) {
+  const keep: string[] = [];
+  for (const gid of loadHosted()) {
+    try {
+      const game: Game | null = (await get(ref(db, `games/${gid}`))).val();
+      if (!game || game.host !== uid) continue;
+      if (serverNow() - game.createdAt > KEEP_GAME_MS) await cleanupGame(gid);
+      else keep.push(gid);
+    } catch {
+      keep.push(gid);
+    }
+  }
+  saveHosted(keep);
 }
 
 export function watchGame(gid: string, callback: (game: Game | null) => void) {

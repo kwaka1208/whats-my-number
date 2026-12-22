@@ -644,3 +644,33 @@ button.small {
     display: none;
   }
 }
+
+/* 通信が切れたときの表示 */
+.connection-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  margin: 0;
+  padding: 10px 16px;
+  background: var(--error);
+  color: #ffffff;
+  font-weight: 700;
+  text-align: center;
+  word-break: auto-phrase;
+}
+
+.connection-banner[hidden] {
+  display: none;
+}
+
+/* 画面を回しているときは、回した画面の上端に出す */
+html.rotated .connection-banner {
+  top: 50%;
+  left: 50%;
+  right: auto;
+  width: var(--rotated-width);
+  box-sizing: border-box;
+  transform: translate(-50%, -50%) rotate(var(--rotate)) translateY(calc(var(--rotated-height) / -2 + 50%));
+}
